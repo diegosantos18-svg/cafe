@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculadora de café</title>
+<meta name="claude:search" content="Calculadora de café por método de preparo: V60, prensa francesa, coador, espresso, AeroPress, moka e cold brew. Escolha a intensidade e informe xícaras, pó ou água para ver as proporções, a moagem, a temperatura, o tempo e o passo a passo.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);--bg:#f1dfcc;--card:#fdf6ee;--ink:#3a2117;--mute:#7a5a48;--line:#d9bd9f;--cafe:#a9602f;--agua:#e6cbaa}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1f130e;--card:#2e1d15;--ink:#f6e7d6;--mute:#c3a48d;--line:#55392a;--cafe:#d58b52;--agua:#60432f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1f130e;--card:#2e1d15;--ink:#f6e7d6;--mute:#c3a48d;--line:#55392a;--cafe:#d58b52;--agua:#60432f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:24px 16px}
+h1{font-size:2.2rem;line-height:1.05;margin:0 0 16px}
+h2{font-size:1.05rem;margin:24px 0 8px}
+.ops{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--cafe);outline-offset:2px}
+input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;width:100%}
+input[type=range]{padding:0;border:0;accent-color:var(--cafe)}
+.res{background:var(--card);border-radius:16px;padding:20px;margin-top:24px}
+.nums{display:flex;justify-content:space-between;gap:12px}
+.nums b{display:block;font-size:2.6rem;line-height:1.1}
+.nums div+div{text-align:right}
+.bar{display:flex;height:18px;border-radius:9px;overflow:hidden;background:var(--agua);margin:12px 0}
+.bar i{background:var(--cafe);transition:width .3s}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:16px 0 0}
+dt{color:var(--mute)}dd{margin:0}
+small{color:var(--mute);display:block}
+li{margin-bottom:6px}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#3a2117;color:#f6e7d6;border-radius:20px;padding:20px;margin-bottom:8px}
+.hero h1{margin:0}.hero svg{width:110px;flex:none}
+#met{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+#met svg{display:block;width:48px;height:48px;margin:0 auto 4px}
+.box{background:var(--card);border-radius:16px;padding:16px}
+.step{display:flex;align-items:center;justify-content:center;gap:20px}.step b{font-size:2rem;min-width:5ch;text-align:center}
+.g{display:grid;grid-template-columns:7.5em 1fr 4em;gap:8px;align-items:center;margin:4px 0}.g i{display:block;height:12px;border-radius:6px;background:var(--cafe)}.g span:first-child{font-size:.85rem}
+details{background:var(--card);border-radius:12px;padding:12px;margin-bottom:8px}summary{cursor:pointer;font-weight:700}
+.ad{margin-top:32px;min-height:100px;border:2px dashed var(--line);border-radius:12px;display:grid;place-items:center;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<header class="hero"><h1>Quanto café vai?</h1><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M38 30q-8-9 0-18M54 30q-8-9 0-18" fill="none" stroke="#d9bd9f" stroke-width="3" stroke-linecap="round"/><path d="M20 40h56v18a28 26 0 0 1-56 0z" fill="#fdf6ee"/><path d="M76 46c18 0 16 24-4 22" fill="none" stroke="#fdf6ee" stroke-width="6"/><ellipse cx="48" cy="40" rx="28" ry="6" fill="#a9602f"/><ellipse cx="48" cy="90" rx="38" ry="5" fill="#d58b52"/></svg></header>
+<h2>Método</h2><div class="ops" id="met"></div>
+<h2>Intensidade</h2><div class="ops" id="int"></div>
+<label><small id="rl"></small><input type="range" id="r" step="0.5"></label>
+<h2>Calcular a partir de</h2><div class="ops" id="base"></div>
+<label><small id="vl"></small><input type="number" id="v" min="0" inputmode="decimal"></label>
+<div id="cup"><small>Tamanho da xícara</small><div class="ops" id="tam"></div></div>
+<section class="res" aria-live="polite">
+<div class="nums"><div>Pó de café<b id="c"></b></div><div><span id="al">Água</span><b id="a"></b></div></div>
+<div class="bar"><i id="bar"></i></div>
+<div id="out"></div>
+<dl id="info"></dl>
+</section>
+<h2>Moagem em cliques</h2>
+<div class="box"><div class="ops" id="moe"></div><div class="step"><button id="menos" aria-label="Um clique a menos">−</button><b id="cl" aria-live="polite"></b><button id="mais" aria-label="Um clique a mais">+</button></div><small id="faixa"></small></div>
+<h2>Perfil na xícara</h2><div class="box" id="perfil"></div>
+<h2>Água para cada 1 g de café</h2><div class="box" id="comp"></div>
+<h2>Passo a passo</h2><ol id="passos"></ol>
+<h2>Receitas com café</h2>
+<details><summary>Affogato</summary>1 bola de sorvete de creme e 1 espresso (ou 40 ml de café forte) por cima. Sirva na hora.</details>
+<details><summary>Café gelado com leite</summary>Copo com gelo, 150 ml de leite e 80 ml de cold brew concentrado. Adoce a gosto.</details>
+<details><summary>Espresso tônica</summary>Copo com gelo, 150 ml de água tônica e 1 espresso despejado devagar. Finalize com casca de laranja.</details>
+<details><summary>Mocha</summary>Misture 1 colher de sopa de calda de chocolate com 1 espresso e complete com 150 ml de leite vaporizado.</details>
+<details><summary>Shake de café</summary>Bata 100 ml de café frio, 2 bolas de sorvete e 50 ml de leite.</details>
+<aside class="ad">Espaço para publicidade</aside>
+</main>
+<script>
+// r: [forte, equilibrado, suave], lim: faixa, abs: água retida (g por g de pó)
+const M=[
+{n:'V60',r:[14,16,17],lim:[12,18],abs:2,moagem:'Média-fina, como sal refinado grosso',t:'90–96 °C',tempo:'2:30 a 3:30',p:['Escalde o filtro e descarte a água.','Coloque {c} de café e nivele.','Pré-infusão: despeje {b} de água e espere 40 s.','Despeje em círculos até 60% do total ({m}).','Complete até {a} e deixe escoar.']},
+{n:'Prensa francesa',r:[12,15,17],lim:[10,18],abs:2,moagem:'Grossa, como sal grosso',t:'92–96 °C',tempo:'4 min (ou mais)',p:['Aqueça a prensa com água quente e descarte.','Coloque {c} de café e despeje {a} de água.','Tampe sem abaixar o êmbolo e espere 4 min.','Mexa a crosta e retire a espuma.','Abaixe o êmbolo devagar e sirva logo.']},
+{n:'Coador (papel ou pano)',r:[10,12.5,15],lim:[8,18],abs:2,moagem:'Média (papel) ou média-fina (pano)',t:'90–96 °C',tempo:'3 a 5 min',p:['Escalde o filtro de papel ou o coador de pano.','Coloque {c} de café.','Molhe o pó com {b} de água e espere 30 s.','Despeje aos poucos até {a}, sem transbordar.','Mexa a bebida antes de servir.']},
+{n:'Espresso',r:[1.5,2,3],lim:[1,4],esp:1,nomes:['Ristretto','Normal','Lungo'],moagem:'Fina, ajustada pelo tempo',t:'90–94 °C',tempo:'25 a 30 s',p:['Aqueça a máquina e o porta-filtro.','Coloque {c} de café no cesto.','Distribua e compacte nivelado.','Extraia até a balança marcar {a} na xícara.','Saiu rápido demais? Moa mais fino. Demorou? Moa mais grosso.']},
+{n:'AeroPress',r:[11,14,16],lim:[5,18],abs:2,moagem:'Média-fina',t:'80–92 °C',tempo:'1:30 a 2 min',p:['Enxágue o filtro.','Coloque {c} de café e {a} de água. Cabem cerca de 220 ml: para mais, faça em etapas.','Mexa por 10 s e encaixe o êmbolo.','Após 1 min e 30 s, pressione devagar.']},
+{n:'Moka',r:[7,8,10],lim:[6,11],abs:2,moagem:'Média-fina, mais grossa que espresso',t:'Fogo baixo',tempo:'4 a 6 min',p:['Ponha água quente na base até abaixo da válvula.','Encha o cesto ({c} como referência) sem compactar. O tamanho da cafeteira manda na quantidade.','Rosqueie e leve ao fogo baixo.','Retire quando começar a borbulhar.']},
+{n:'Cold brew',r:[5,8,12],lim:[4,15],abs:2,nomes:['Concentrado','Médio','Pronto para beber'],moagem:'Bem grossa',t:'Fria ou ambiente',tempo:'12 a 18 h na geladeira',p:['Misture {c} de café com {a} de água.','Tampe e deixe na geladeira por 12 a 18 h.','Coe em filtro de papel ou pano.','Concentrado: dilua 1:1 com água ou leite.']}];
+// cliques [mín, máx]: Comandante C40, Timemore C2
+const CL=[[[22,30],[13,22]],[[28,35],[20,26]],[[22,28],[16,22]],[[7,13],[6,12]],[[18,24],[12,18]],[[14,18],[12,16]],[[30,40],[22,26]]];
+// corpo, acidez, intensidade (1 a 5)
+const PF=[[2,5,3],[5,2,4],[3,3,3],[5,3,5],[3,3,4],[4,2,5],[4,1,3]];
+const ic=x=>'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true">'+x+'</svg>';
+const IC=['<path d="M8 12h32L29 30H19zM12 34h24M16 34v8h16v-8"/>','<path d="M14 14h20v28H14zM24 14V5M18 5h12M14 22h20M34 20h7v14h-7"/>','<path d="M10 8h28L24 30zM14 30h20v12H14z"/>','<path d="M8 8h32v12H8zM20 20v6h8v-6M10 42h28M18 32h12v10H18z"/>','<path d="M16 16h16v26H16zM20 16V6h8v10M14 6h20"/>','<path d="M16 6h16l-4 18 6 18H14l6-18zM32 12l9 4-10 10"/>','<path d="M14 12h20v30H14zM12 7h24M19 22h7v7h-7zM25 32h6v6h-6z"/>'].map(ic);
+let mo=0;const meu={};
+function extra(){
+[...$('met').children].forEach((b,k)=>b.insertAdjacentHTML('afterbegin',IC[k]));
+btns('moe',[[0,'Comandante C40'],[1,'Timemore C2']],mo,k=>{mo=k;draw()});
+const [a,b]=CL[m][mo],k=m+'-'+mo;
+if(meu[k]===undefined)meu[k]=Math.round((a+b)/2);
+$('cl').textContent=meu[k]+' cliques';
+$('faixa').textContent='Faixa sugerida: '+a+' a '+b+' cliques a partir do zero (moedor fechado). Amargo? Aumente. Azedo ou fraco? Diminua.';
+$('menos').onclick=()=>{meu[k]=Math.max(0,meu[k]-1);draw()};
+$('mais').onclick=()=>{meu[k]++;draw()};
+const g=(n,w,t)=>'<div class="g"><span>'+n+'</span><span><i style="width:'+w+'%"></i></span><span>'+t+'</span></div>';
+$('perfil').innerHTML=['Corpo','Acidez','Intensidade'].map((n,j)=>g(n,PF[m][j]*20,PF[m][j]+'/5')).join('');
+$('comp').innerHTML=M.map((x,j)=>{const q=j===m?r:x.r[1];return g(x.n.split(' (')[0],q/18*100,fmt(q)+' g')}).join('')}
+const $=id=>document.getElementById(id);
+let m=0,i=1,base='x',tam=150,r=16;
+const vals={x:2,c:18,a:300};
+function btns(id,list,sel,fn){$(id).innerHTML='';list.forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',k===sel);b.onclick=()=>fn(k);$(id).append(b)})}
+const fmt=n=>(Math.round(n*10)/10).toLocaleString('pt-BR');
+function draw(){
+const d=M[m],nomes=d.nomes||['Forte','Equilibrado','Suave'];
+btns('met',M.map((x,k)=>[k,x.n]),m,k=>{m=k;r=M[k].r[i];tam=M[k].esp?36:150;base=M[k].esp?'c':'x';vals.c=18;draw()});
+btns('int',nomes.map((t,k)=>[k,t]),d.r.indexOf(r),k=>{i=k;r=d.r[k];draw()});
+btns('base',d.esp?[['c','Dose de pó'],['a','Peso na xícara']]:[['x','Xícaras'],['c','Pó que tenho'],['a','Água']],base,k=>{base=k;draw()});
+btns('tam',[[50,'Cafezinho 50 ml'],[150,'Xícara 150 ml'],[250,'Caneca 250 ml']],tam,k=>{tam=k;draw()});
+extra();
+$('cup').hidden=base!=='x';
+$('r').min=d.lim[0];$('r').max=d.lim[1];$('r').value=r;
+$('v').value=vals[base];
+$('vl').textContent={x:'Quantas xícaras?',c:'Gramas de pó',a:d.esp?'Gramas na xícara':'Água em ml'}[base];
+calc()}
+function calc(){
+const d=M[m],v=Math.max(0,+$('v').value||0);
+let c,a;
+if(base==='c'){c=v;a=c*r}else if(base==='a'){a=v;c=a/r}else{a=v*tam*r/(r-d.abs);c=a/r}
+const g=fmt(c)+' g',ml=Math.round(a)+(d.esp?' g':' ml');
+$('rl').textContent='Ajuste fino da proporção: 1:'+fmt(r);
+$('c').textContent=g;$('a').textContent=ml;
+$('al').textContent=d.esp?'Na xícara':'Água';
+$('bar').style.width=100/(r+1)+'%';
+$('out').innerHTML=d.esp?'<small>Dose simples: 7 a 10 g. Dupla: 14 a 20 g.</small>':`<small>Rende cerca de ${Math.round(Math.max(0,a-c*d.abs))} ml de bebida. Equivale a ${fmt(c/5)} colheres de sopa rasas (aprox. 5 g cada).</small>`;
+$('info').innerHTML=`<dt>Moagem</dt><dd>${d.moagem}</dd><dt>Temperatura</dt><dd>${d.t}</dd><dt>Tempo</dt><dd>${d.tempo}</dd>`;
+const rep={c:g,a:ml,b:Math.round(Math.min(a,c*2.5))+' ml',m:Math.round(a*.6)+' ml'};
+$('passos').innerHTML=d.p.map(s=>'<li>'+s.replace(/\{(\w)\}/g,(_,k)=>rep[k])+'</li>').join('')}
+$('r').oninput=e=>{r=+e.target.value;draw()};
+$('v').oninput=e=>{vals[base]=e.target.value;calc()};
+draw();
+</script>
+</body>
+</html>
